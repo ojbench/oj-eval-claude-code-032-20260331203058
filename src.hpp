@@ -12,6 +12,7 @@ private:
     struct ListData {
         std::vector<std::variant<int, pylist>> elements;
         bool is_int_wrapper = false;  // Flag to indicate this pylist wraps a single int
+        int wrapped_int = 0;  // The wrapped int value (only valid if is_int_wrapper is true)
     };
 
     // Shared pointer to enable reference semantics
@@ -127,9 +128,8 @@ public:
 
     // Allow conversion to int when wrapping a single int
     operator int() const {
-        if (data->is_int_wrapper && data->elements.size() == 1 &&
-            std::holds_alternative<int>(data->elements[0])) {
-            return std::get<int>(data->elements[0]);
+        if (data->is_int_wrapper) {
+            return data->wrapped_int;
         }
         throw std::runtime_error("Cannot convert pylist to int");
     }
@@ -162,10 +162,10 @@ public:
         data->elements.pop_back();
 
         if (std::holds_alternative<int>(last)) {
-            // Return a pylist wrapping the int
+            // Return a pylist wrapping the int (without allocating vector elements)
             pylist result;
-            result.data->elements.push_back(last);
-            result.data->is_int_wrapper = true;  // Mark it as an int wrapper
+            result.data->is_int_wrapper = true;
+            result.data->wrapped_int = std::get<int>(last);
             return result;
         } else {
             return std::get<pylist>(last);
@@ -180,9 +180,8 @@ public:
     // Output operator
     friend std::ostream& operator<<(std::ostream& os, const pylist& ls) {
         // Special case: if this is an int wrapper, just print the int
-        if (ls.data->is_int_wrapper && ls.data->elements.size() == 1 &&
-            std::holds_alternative<int>(ls.data->elements[0])) {
-            os << std::get<int>(ls.data->elements[0]);
+        if (ls.data->is_int_wrapper) {
+            os << ls.data->wrapped_int;
             return os;
         }
 
