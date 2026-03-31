@@ -126,6 +126,14 @@ private:
 public:
     pylist() : data(std::make_shared<ListData>()) {}
 
+    // Destructor to explicitly clear data
+    ~pylist() {
+        // Explicitly clear to help break any potential cycles
+        if (data && data.use_count() == 1) {
+            data->elements.clear();
+        }
+    }
+
     // Allow conversion to int when wrapping a single int
     operator int() const {
         if (data->is_int_wrapper) {
