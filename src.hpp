@@ -48,6 +48,14 @@ private:
             return std::get<int>(*elem_ptr);
         }
 
+        // Allow getting pointer to underlying pylist
+        pylist* operator&() {
+            if (std::holds_alternative<pylist>(*elem_ptr)) {
+                return &std::get<pylist>(*elem_ptr);
+            }
+            throw std::runtime_error("Cannot get address of int element");
+        }
+
         // Support nested indexing: ls[0][0]
         ElementProxy operator[](size_t i) {
             pylist& nested = std::get<pylist>(*elem_ptr);
@@ -69,6 +77,11 @@ private:
             } else {
                 std::get<pylist>(*elem_ptr).append(std::get<pylist>(*x.elem_ptr));
             }
+        }
+
+        // Support pop on nested lists
+        pylist pop() {
+            return std::get<pylist>(*elem_ptr).pop();
         }
 
         // Support output
@@ -111,6 +124,15 @@ private:
 
 public:
     pylist() : data(std::make_shared<ListData>()) {}
+
+    // Allow conversion to int when wrapping a single int
+    operator int() const {
+        if (data->is_int_wrapper && data->elements.size() == 1 &&
+            std::holds_alternative<int>(data->elements[0])) {
+            return std::get<int>(data->elements[0]);
+        }
+        throw std::runtime_error("Cannot convert pylist to int");
+    }
 
     // Append int
     void append(int x) {
